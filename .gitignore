@@ -1,0 +1,37 @@
+# ---------------------------------------------------------------------------
+# .NET / WPF host
+# ---------------------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+.vs/
+
+# Publish output (rebuild with: dotnet publish TouchLinkHost/TouchLinkHost.csproj -c Release -o Host)
+/Host/
+
+# ---------------------------------------------------------------------------
+# Android / Gradle client
+# ---------------------------------------------------------------------------
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+
+# The Windows host links this prebuilt agent dex at build time, so keep just
+# this one file and ignore the rest of the agent's build folder.
+!TouchLinkAgent/build/
+TouchLinkAgent/build/*
+!TouchLinkAgent/build/touchlink-agent.dex
+
+# ---------------------------------------------------------------------------
+# Build artifacts at repo root
+# ---------------------------------------------------------------------------
+/TouchLink.apk
+
+# ---------------------------------------------------------------------------
+# Local machine configuration
+# ---------------------------------------------------------------------------
+.appdata/
