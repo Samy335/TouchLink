@@ -2,6 +2,8 @@
 
 <img src="docs/banner.svg" alt="TouchLink — Android second screen and touch controller for PC" width="100%" />
 
+<img src="docs/icon.png" width="96" height="96" alt="TouchLink app icon" />
+
 # TouchLink
 
 **Turn an Android tablet or phone into a low-latency second screen and a fully remappable touch controller for a PC game or emulator.**
