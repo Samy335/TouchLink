@@ -28,7 +28,7 @@
                 </Border>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="TouchLink Host" FontSize="20" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock Text="Ultra-low-latency UDP streaming • 10-finger ADB multitouch • Steam-Link-style network tuning"
+                    <TextBlock Text="Low-latency streaming • 10-finger multitouch • independent PC mapping &amp; phone placement"
                                FontSize="11.5" Foreground="{StaticResource TextMuted}"/>
                 </StackPanel>
             </StackPanel>
@@ -36,11 +36,11 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Controller layout + game profile editor -->
                 <Button x:Name="LayoutEditorBtn" Style="{StaticResource DarkBtn}" Margin="0,0,8,0"
-                        Padding="11,6" ToolTip="Edit the on-screen controller buttons and game profiles (syncs to tablet)"
+                        Padding="11,6" ToolTip="Map where each button presses in the game and manage game profiles (syncs to tablet)"
                         Click="LayoutEditorBtn_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="🎮 " FontSize="12" VerticalAlignment="Center"/>
-                        <TextBlock Text="Button Layout" FontSize="12" FontWeight="SemiBold"/>
+                        <TextBlock Text="Layout &amp; Mapping" FontSize="12" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Button>
 
@@ -229,8 +229,12 @@
                 <!-- Quick Tip Banner -->
                 <Border Grid.Row="2" Background="#0F172A" BorderBrush="#1E3A5F" BorderThickness="1"
                         CornerRadius="10" Padding="12" Margin="0,0,0,14" VerticalAlignment="Top">
-                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="#93C5FD"
-                               Text="Tip: Open TouchLink on your tablet and tap 'Test Network' anytime (even before streaming) to measure UDP bandwidth, ping, jitter, and packet loss — just like Steam Link."/>
+                    <StackPanel>
+                        <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="#93C5FD"
+                                   Text="🎯 Map where each button presses in the game with 'Layout &amp; Mapping', then arrange buttons anywhere on your phone from its Edit Layout screen."/>
+                        <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="#93C5FD" Margin="0,6,0,0"
+                                   Text="Tip: Tap 'Test Network' on the tablet anytime to measure UDP bandwidth, ping, jitter, and packet loss — just like Steam Link."/>
+                    </StackPanel>
                 </Border>
 
                 <!-- Primary Start/Stop Button -->

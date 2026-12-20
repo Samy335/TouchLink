@@ -33,9 +33,11 @@ class ControlsOnlyActivity : Activity() {
 
     private lateinit var overlayView: WildRiftOverlayView
     private lateinit var statusPill: TextView
+    private lateinit var menuContainer: LinearLayout
+    private lateinit var menuScroll: HorizontalScrollView
     private lateinit var menuBar: LinearLayout
+    private lateinit var editPanel: LinearLayout
     private lateinit var editBar: LinearLayout
-    private lateinit var editBarScroll: HorizontalScrollView
     private lateinit var editSelText: TextView
 
     private var touchSender: TouchSender? = null
@@ -98,23 +100,23 @@ class ControlsOnlyActivity : Activity() {
         )
 
         // Top-left floating menu pill (stays out of minimap center, compact at very top-left)
-        val menuContainer = LinearLayout(this).apply {
+        menuContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val toggleBtn = makePillButton("☰", "#CC151B28", "#663B82F6") {
-            menuBar.visibility = if (menuBar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        val toggleBtn = makePillButton("☰ Menu", "#CC151B28", "#663B82F6") {
+            menuScroll.visibility = if (menuScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
         menuContainer.addView(toggleBtn)
 
         menuBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            visibility = View.GONE
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(6), 0, 0, 0)
         }
         menuBar.addView(makePillButton("✎ Edit Layout", "#CC1E3A8A", "#60A5FA") {
-            menuBar.visibility = View.GONE
+            menuScroll.visibility = View.GONE
             setEditMode(true)
         })
         menuBar.addView(makePillButton("Profiles", "#CC172A45", "#2563EB") { openProfileManager() })
@@ -123,53 +125,82 @@ class ControlsOnlyActivity : Activity() {
         menuBar.addView(makePillButton("⌂ Home") { touchSender?.sendKey(KeyEvent.KEYCODE_HOME) })
         menuBar.addView(makePillButton("Exit", "#CCDC2626", "#FFEF4444") { finish() })
 
-        menuContainer.addView(menuBar)
+        // Scrollable so every action stays reachable on narrow phones.
+        menuScroll = HorizontalScrollView(this).apply {
+            visibility = View.GONE
+            isHorizontalScrollBarEnabled = false
+            addView(menuBar)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        menuContainer.addView(menuScroll)
+
         root.addView(
             menuContainer,
             FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP or Gravity.START
             ).apply {
                 topMargin = dp(10)
                 marginStart = dp(10)
+                marginEnd = dp(10)
             }
         )
 
-        // Top-center Layout Editor Toolbar (visible only in Edit Mode)
-        editBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        // Top Layout Editor panel (visible only in Edit Mode).
+        // A fixed header keeps "Done" always on-screen; the action pills scroll below it.
+        editPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#E6111827"))
+                setColor(Color.parseColor("#F2111827"))
                 setStroke(dp(1), Color.parseColor("#F59E0B"))
                 cornerRadius = dp(16).toFloat()
             }
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
 
-        editSelText = TextView(this).apply {
-            text = "Tap a button"
-            setTextColor(Color.parseColor("#FCD34D"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(4), 0, dp(10), 0)
+        val editHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        editBar.addView(editSelText)
+        editHeader.addView(TextView(this).apply {
+            text = "✎  EDIT LAYOUT"
+            setTextColor(Color.parseColor("#FBBF24"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        editHeader.addView(makePillButton("✓ Done", "#FF2563EB", "#BFDBFE") { setEditMode(false) })
+        editPanel.addView(editHeader)
+
+        editSelText = TextView(this).apply {
+            text = "Drag buttons to place them on the phone"
+            setTextColor(Color.parseColor("#FCD34D"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(3), 0, dp(7))
+            maxLines = 2
+        }
+        editPanel.addView(editSelText)
+
+        editBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         editBar.addView(makePillButton("Edit…", "#FF1E3A8A", "#60A5FA") { openControlEditor() })
         editBar.addView(makePillButton("+ Add", "#FF172A45", "#2563EB") {
             overlayView.addControl()
             updateEditSelectionText(overlayView.getSelectedControl())
             Toast.makeText(this, "Added a new button — tap Edit… to rename it", Toast.LENGTH_SHORT).show()
         })
-        editBar.addView(makePillButton("−", "#FF1E293B", "#475569") { overlayView.resizeSelected(-0.008f) })
-        editBar.addView(makePillButton("+", "#FF1E293B", "#475569") { overlayView.resizeSelected(+0.008f) })
+        editBar.addView(makePillButton("Smaller", "#FF1E293B", "#94A3B8") { overlayView.resizeSelected(-0.008f) })
+        editBar.addView(makePillButton("Bigger", "#FF1E293B", "#94A3B8") { overlayView.resizeSelected(+0.008f) })
         editBar.addView(makePillButton("Test Tap", "#FF065F46", "#10B981") { sendTestTapForSelected() })
-        editBar.addView(makePillButton("Hide/Show", "#FF1E293B", "#475569") { overlayView.toggleSelectedVisibility() })
+        editBar.addView(makePillButton("Hide/Show", "#FF1E293B", "#94A3B8") { overlayView.toggleSelectedVisibility() })
         editBar.addView(makePillButton("Profiles", "#FF172A45", "#38BDF8") { openProfileManager() })
         editBar.addView(makePillButton("Sync PC", "#FF064E3B", "#10B981") { syncLayoutWithHost() })
-        editBar.addView(makePillButton("Reset", "#FF7F1D1D", "#EF4444") {
+        editBar.addView(makePillButton("Reset", "#FF7F1D1D", "#FCA5A5") {
             AlertDialog.Builder(this)
                 .setTitle("Reset profile?")
                 .setMessage("Replace this profile's buttons with the default Wild Rift layout?")
@@ -181,15 +212,13 @@ class ControlsOnlyActivity : Activity() {
                 .setNegativeButton("Cancel", null)
                 .show()
         })
-        editBar.addView(makePillButton("Done ✓", "#FF2563EB", "#60A5FA") { setEditMode(false) })
-
-        editBarScroll = HorizontalScrollView(this).apply {
-            visibility = View.GONE
+        editPanel.addView(HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(editBar)
-        }
+        })
+
         root.addView(
-            editBarScroll,
+            editPanel,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -225,13 +254,30 @@ class ControlsOnlyActivity : Activity() {
 
     private fun setEditMode(enabled: Boolean) {
         overlayView.editMode = enabled
-        editBarScroll.visibility = if (enabled) View.VISIBLE else View.GONE
+        editPanel.visibility = if (enabled) View.VISIBLE else View.GONE
+        // Keep the edit header clear by hiding the play-mode menu/status while editing.
+        menuContainer.visibility = if (enabled) View.GONE else View.VISIBLE
+        statusPill.visibility = if (enabled) View.GONE else View.VISIBLE
         if (!enabled) {
+            menuScroll.visibility = View.GONE
             overlayView.saveLayout()
-            Toast.makeText(this, "Wild Rift button layout saved!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Layout saved", Toast.LENGTH_SHORT).show()
         } else {
-            editSelText.text = "Drag to place on phone  •  Profile: ${overlayView.activeProfileName()}"
+            updateEditSelectionText(overlayView.getSelectedControl())
         }
+    }
+
+    /**
+     * In edit mode the system Back gesture leaves edit mode (instead of closing the whole
+     * session). Outside edit mode it behaves normally.
+     */
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (overlayView.editMode) {
+            setEditMode(false)
+            return
+        }
+        super.onBackPressed()
     }
 
     // ------------------------------------------------------------- layout sync
@@ -431,7 +477,7 @@ class ControlsOnlyActivity : Activity() {
 
     private fun updateEditSelectionText(ctrl: OverlayControl?) {
         editSelText.text = if (ctrl == null) {
-            "Tap & drag any button"
+            "Drag any button to place it on the phone"
         } else {
             String.format(
                 "%s  •  phone %.0f%%,%.0f%%  →  PC %.0f%%,%.0f%%",

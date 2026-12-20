@@ -452,6 +452,7 @@ public partial class LayoutEditorWindow : Window
             ColorBox.Text = "";
             VisibleCheck.IsChecked = false;
             IdBox.Text = "";
+            PhonePlacementText.Text = "—";
             _syncingProps = false;
             return;
         }
@@ -473,7 +474,18 @@ public partial class LayoutEditorWindow : Window
         ColorBox.Text = c.Color;
         VisibleCheck.IsChecked = c.Visible;
         IdBox.Text = c.Id;
+        PhonePlacementText.Text = FormatPhonePlacement(c);
         _syncingProps = false;
+    }
+
+    /// <summary>Read-only summary of where the button sits on the phone (edited on Android).</summary>
+    private static string FormatPhonePlacement(OverlayControlModel c)
+    {
+        double px = c.PhoneNx >= 0 ? c.PhoneNx : c.Nx;
+        double py = c.PhoneNy >= 0 ? c.PhoneNy : c.Ny;
+        double pr = c.PhoneR >= 0 ? c.PhoneR : c.R;
+        return $"phone {px * 100:F0}%, {py * 100:F0}%  •  size {pr * 100:F0}%\n" +
+               $"presses PC {c.Nx * 100:F0}%, {c.Ny * 100:F0}%  •  size {c.R * 100:F0}%";
     }
 
     private void SyncPositionBoxes()
@@ -658,6 +670,7 @@ public partial class LayoutEditorWindow : Window
                 ? null
                 : CurrentProfile?.Controls.FirstOrDefault(c => c.Id == selectedId);
 
+            PhonePlacementText.Text = _selected == null ? "—" : FormatPhonePlacement(_selected);
             SyncOverlay();
             AutoSaveText.Text = $"Saved {DateTime.Now:HH:mm:ss}";
             StatusText.Text = status;

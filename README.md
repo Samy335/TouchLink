@@ -54,6 +54,9 @@ When you press a phone button, TouchLink sends the **PC target** to the emulator
 or smaller on the phone. Older layouts without phone fields automatically use the target for both, so
 nothing changes until you move a button on the phone.
 
+In **Edit Layout** mode on Android, tap **✓ Done** in the fixed edit header (or use the Back gesture) to
+return to play mode — the session stays connected.
+
 ## Architecture
 
 ```mermaid

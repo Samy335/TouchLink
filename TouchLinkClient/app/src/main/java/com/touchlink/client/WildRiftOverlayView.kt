@@ -333,14 +333,14 @@ class WildRiftOverlayView(context: Context) : View(context) {
             canvas.drawLine(0f, y, w, y, bgGridPaint)
         }
 
-        // Subtle center hint text
+        // Subtle center hint text (in edit mode sit below the top edit panel)
         subLabelPaint.textSize = h * 0.024f
         subLabelPaint.color = Color.parseColor(if (editMode) "#FBBF24" else "#1E293B")
         canvas.drawText(
-            if (editMode) "EDIT MODE — Drag to place buttons here • PC mapping stays unchanged"
+            if (editMode) "EDIT MODE • Drag to place buttons • Tap Done ✓ or Back to finish"
             else "WILD RIFT TOUCHPAD  •  FULLSCREEN 10-FINGER MULTITOUCH",
             w * 0.5f,
-            h * 0.14f,
+            if (editMode) h * 0.24f else h * 0.14f,
             subLabelPaint
         )
 
