@@ -73,7 +73,7 @@
                 </Border>
                 <StackPanel>
                     <TextBlock Text="Button Layout &amp; Game Profiles" FontSize="18" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock Text="Drag buttons on the 16:9 preview • changes sync to the tablet over Wi-Fi"
+                    <TextBlock Text="Map where buttons press in the game (PC) • place them anywhere on the phone separately"
                                FontSize="11.5" Foreground="{StaticResource TextMuted}"/>
                 </StackPanel>
             </StackPanel>
@@ -125,7 +125,7 @@
                         <TextBlock x:Name="PreviewTitle" DockPanel.Dock="Left" Text="Wild Rift"
                                    FontWeight="Bold" FontSize="12.5" Foreground="#E2E8F0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="PreviewHint" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                   Text="Click a button to select • drag to move • mouse wheel to resize"
+                                   Text="PC / emulator mapping — click to select • drag to move • wheel to resize"
                                    FontSize="10.5" Foreground="{StaticResource TextMuted}"/>
                     </DockPanel>
                     <Viewbox Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">

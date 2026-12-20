@@ -230,7 +230,7 @@ class ControlsOnlyActivity : Activity() {
             overlayView.saveLayout()
             Toast.makeText(this, "Wild Rift button layout saved!", Toast.LENGTH_SHORT).show()
         } else {
-            editSelText.text = "Tap & drag any button  •  Profile: ${overlayView.activeProfileName()}"
+            editSelText.text = "Drag to place on phone  •  Profile: ${overlayView.activeProfileName()}"
         }
     }
 
@@ -433,7 +433,10 @@ class ControlsOnlyActivity : Activity() {
         editSelText.text = if (ctrl == null) {
             "Tap & drag any button"
         } else {
-            String.format("%s (%.0f%%, %.0f%%)", ctrl.label, ctrl.normX * 100f, ctrl.normY * 100f)
+            String.format(
+                "%s  •  phone %.0f%%,%.0f%%  →  PC %.0f%%,%.0f%%",
+                ctrl.label, ctrl.phoneNx * 100f, ctrl.phoneNy * 100f, ctrl.normX * 100f, ctrl.normY * 100f
+            )
         }
     }
 

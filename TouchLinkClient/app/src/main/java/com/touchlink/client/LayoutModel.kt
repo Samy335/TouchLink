@@ -10,7 +10,11 @@ import org.json.JSONObject
  * over the LAN in both directions without any translation layer.
  *
  * Document: { version, rev, updatedAt, active, profiles: [ { name, controls: [ ... ] } ] }
- * Control:  { id, label, sub, nx, ny, r, color, shape, visible }
+ * Control:  { id, label, sub, nx, ny, r, phoneNx, phoneNy, phoneR, color, shape, visible }
+ *
+ * nx/ny/r are the emulator target (mapped on the PC). phoneNx/phoneNy/phoneR are where the
+ * button is drawn on the phone and are edited on this device. When the phone fields are absent
+ * they fall back to the target, so older layouts keep working unchanged.
  */
 
 fun ControlShape.toWireName(): String = name
@@ -39,24 +43,39 @@ fun OverlayControl.toJson(): JSONObject = JSONObject().apply {
     put("nx", normX.toDouble())
     put("ny", normY.toDouble())
     put("r", radiusFraction.toDouble())
+    put("phoneNx", phoneNx.toDouble())
+    put("phoneNy", phoneNy.toDouble())
+    put("phoneR", phoneR.toDouble())
     put("color", colorHex)
     put("shape", shape.toWireName())
     put("visible", visible)
 }
 
+/** Reads a phone-placement value, treating a missing/negative/NaN value as "follow the target". */
+private fun phoneValue(o: JSONObject, key: String, fallback: Float, min: Float, max: Float): Float {
+    val v = o.optDouble(key, fallback.toDouble()).toFloat()
+    return if (v.isNaN() || v < 0f) fallback else v.coerceIn(min, max)
+}
+
 fun overlayControlFromJson(o: JSONObject): OverlayControl? {
     val id = o.optString("id", "").trim()
     if (id.isEmpty()) return null
+    val nx = o.optDouble("nx", 0.5).toFloat().coerceIn(0.02f, 0.98f)
+    val ny = o.optDouble("ny", 0.5).toFloat().coerceIn(0.03f, 0.97f)
+    val r = o.optDouble("r", 0.07).toFloat().coerceIn(0.02f, 0.25f)
     return OverlayControl(
         id = id,
         label = o.optString("label", ""),
         subLabel = o.optString("sub", ""),
-        normX = o.optDouble("nx", 0.5).toFloat().coerceIn(0.02f, 0.98f),
-        normY = o.optDouble("ny", 0.5).toFloat().coerceIn(0.03f, 0.97f),
-        radiusFraction = o.optDouble("r", 0.07).toFloat().coerceIn(0.02f, 0.25f),
+        normX = nx,
+        normY = ny,
+        radiusFraction = r,
         colorHex = normalizeColorHex(o.optString("color", "#3B82F6")),
         shape = controlShapeFromWire(o.optString("shape", "CIRCLE")),
-        visible = o.optBoolean("visible", true)
+        visible = o.optBoolean("visible", true),
+        phoneNx = phoneValue(o, "phoneNx", nx, 0.02f, 0.98f),
+        phoneNy = phoneValue(o, "phoneNy", ny, 0.03f, 0.97f),
+        phoneR = phoneValue(o, "phoneR", r, 0.02f, 0.25f)
     )
 }
 
@@ -75,6 +94,9 @@ class LayoutProfile(
             c.normX = c.normX.coerceIn(0.02f, 0.98f)
             c.normY = c.normY.coerceIn(0.03f, 0.97f)
             c.radiusFraction = c.radiusFraction.coerceIn(0.02f, 0.25f)
+            c.phoneNx = c.phoneNx.coerceIn(0.02f, 0.98f)
+            c.phoneNy = c.phoneNy.coerceIn(0.03f, 0.97f)
+            c.phoneR = c.phoneR.coerceIn(0.02f, 0.25f)
             c.colorHex = normalizeColorHex(c.colorHex)
         }
     }
@@ -209,6 +231,10 @@ class LayoutStore(private val context: Context) {
                 p[2].toFloatOrNull()?.let { c.normY = it.coerceIn(0.03f, 0.97f) }
                 p[3].toFloatOrNull()?.let { c.radiusFraction = it.coerceIn(0.03f, 0.25f) }
                 c.visible = p[4] == "1"
+                // Legacy layouts had a single placement: mirror it onto the phone too.
+                c.phoneNx = c.normX
+                c.phoneNy = c.normY
+                c.phoneR = c.radiusFraction
             }
         }
     }

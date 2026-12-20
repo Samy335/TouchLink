@@ -18,6 +18,12 @@ enum class ControlShape {
     RECT_ZONE
 }
 
+/**
+ * One controller button. Two independent placements:
+ *  - normX/normY/radiusFraction : the emulator target, mapped on the PC (where it presses in the game).
+ *  - phoneNx/phoneNy/phoneR     : where the button is drawn on this phone/tablet screen.
+ * Both are normalized 0..1; radius is a fraction of view height.
+ */
 data class OverlayControl(
     val id: String,
     var label: String,
@@ -27,7 +33,11 @@ data class OverlayControl(
     var radiusFraction: Float, // relative to view height
     var colorHex: String,
     var shape: ControlShape = ControlShape.CIRCLE,
-    var visible: Boolean = true
+    var visible: Boolean = true,
+    // Phone-screen placement. Defaults to the target so old layouts look identical.
+    var phoneNx: Float = normX,
+    var phoneNy: Float = normY,
+    var phoneR: Float = radiusFraction
 )
 
 /**
@@ -162,7 +172,8 @@ class WildRiftOverlayView(context: Context) : View(context) {
 
     fun resizeSelected(delta: Float) {
         val sel = controls.firstOrNull { it.id == selectedControlId } ?: return
-        sel.radiusFraction = (sel.radiusFraction + delta).coerceIn(0.035f, 0.24f)
+        // Resize the button on the phone only; the PC target mapping is untouched.
+        sel.phoneR = (sel.phoneR + delta).coerceIn(0.035f, 0.24f)
         saveLayout()
         invalidate()
     }
@@ -253,10 +264,11 @@ class WildRiftOverlayView(context: Context) : View(context) {
 
     fun duplicateSelected(): OverlayControl? {
         val sel = getSelectedControl() ?: return null
+        // Duplicate keeps the same PC target but lands next to the original on the phone.
         val copy = sel.copy(
             id = uniqueControlId(sel.id),
-            normX = (sel.normX + 0.03f).coerceIn(0.02f, 0.98f),
-            normY = (sel.normY + 0.03f).coerceIn(0.03f, 0.97f)
+            phoneNx = (sel.phoneNx + 0.03f).coerceIn(0.02f, 0.98f),
+            phoneNy = (sel.phoneNy + 0.03f).coerceIn(0.03f, 0.97f)
         )
         controls.add(copy)
         selectedControlId = copy.id
@@ -325,7 +337,7 @@ class WildRiftOverlayView(context: Context) : View(context) {
         subLabelPaint.textSize = h * 0.024f
         subLabelPaint.color = Color.parseColor(if (editMode) "#FBBF24" else "#1E293B")
         canvas.drawText(
-            if (editMode) "EDIT MODE — Drag buttons to align with Wild Rift on your PC monitor"
+            if (editMode) "EDIT MODE — Drag to place buttons here • PC mapping stays unchanged"
             else "WILD RIFT TOUCHPAD  •  FULLSCREEN 10-FINGER MULTITOUCH",
             w * 0.5f,
             h * 0.14f,
@@ -336,9 +348,10 @@ class WildRiftOverlayView(context: Context) : View(context) {
         for (c in controls) {
             if (!c.visible && !editMode) continue
 
-            val cx = c.normX * w
-            val cy = c.normY * h
-            val r = c.radiusFraction * h
+            // Draw at the phone placement (independent of the emulator target).
+            val cx = c.phoneNx * w
+            val cy = c.phoneNy * h
+            val r = c.phoneR * h
             val baseColor = Color.parseColor(c.colorHex)
             val isPressed = activeFingers.values.any { it.matchedControlId == c.id }
             val isSelected = editMode && c.id == selectedControlId
@@ -412,8 +425,8 @@ class WildRiftOverlayView(context: Context) : View(context) {
 
                 // Draw skillshot aim line if dragging away from button center
                 if (ctrl != null && ctrl.shape == ControlShape.CIRCLE) {
-                    val cx = ctrl.normX * w
-                    val cy = ctrl.normY * h
+                    val cx = ctrl.phoneNx * w
+                    val cy = ctrl.phoneNy * h
                     if (hypot(f.x - cx, f.y - cy) > 18f) {
                         aimLinePaint.color = withAlpha(accent, 210)
                         canvas.drawLine(cx, cy, f.x, f.y, aimLinePaint)
@@ -445,11 +458,10 @@ class WildRiftOverlayView(context: Context) : View(context) {
                 val id = event.getPointerId(idx)
                 val x = event.getX(idx)
                 val y = event.getY(idx)
-                val nx = (x / w).coerceIn(0f, 1f)
-                val ny = (y / h).coerceIn(0f, 1f)
-                val matched = findControlAt(x, y, w, h)?.id
-                activeFingers[id] = ActiveFinger(id, x, y, x, y, matched)
-                onTouchPacket?.invoke(TouchSender.TOUCH_DOWN, id, nx, ny, event.getPressure(idx))
+                val ctrl = findControlAt(x, y, w, h)
+                val (tx, ty) = resolveTarget(x, y, w, h, ctrl)
+                activeFingers[id] = ActiveFinger(id, x, y, x, y, ctrl?.id)
+                onTouchPacket?.invoke(TouchSender.TOUCH_DOWN, id, tx, ty, event.getPressure(idx))
                 invalidate()
             }
             MotionEvent.ACTION_MOVE -> {
@@ -458,23 +470,26 @@ class WildRiftOverlayView(context: Context) : View(context) {
                     val id = event.getPointerId(i)
                     val x = event.getX(i)
                     val y = event.getY(i)
-                    val nx = (x / w).coerceIn(0f, 1f)
-                    val ny = (y / h).coerceIn(0f, 1f)
-                    activeFingers[id]?.let {
+                    val finger = activeFingers[id]
+                    val ctrl = controlById(finger?.matchedControlId)
+                    val (tx, ty) = resolveTarget(x, y, w, h, ctrl)
+                    finger?.let {
                         it.x = x
                         it.y = y
                     }
-                    onTouchPacket?.invoke(TouchSender.TOUCH_MOVE, id, nx, ny, event.getPressure(i))
+                    onTouchPacket?.invoke(TouchSender.TOUCH_MOVE, id, tx, ty, event.getPressure(i))
                 }
                 invalidate()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val idx = event.actionIndex
                 val id = event.getPointerId(idx)
-                val nx = (event.getX(idx) / w).coerceIn(0f, 1f)
-                val ny = (event.getY(idx) / h).coerceIn(0f, 1f)
+                val x = event.getX(idx)
+                val y = event.getY(idx)
+                val ctrl = controlById(activeFingers[id]?.matchedControlId)
+                val (tx, ty) = resolveTarget(x, y, w, h, ctrl)
                 activeFingers.remove(id)
-                onTouchPacket?.invoke(TouchSender.TOUCH_UP, id, nx, ny, 0f)
+                onTouchPacket?.invoke(TouchSender.TOUCH_UP, id, tx, ty, 0f)
                 invalidate()
             }
             MotionEvent.ACTION_CANCEL -> {
@@ -486,6 +501,28 @@ class WildRiftOverlayView(context: Context) : View(context) {
         return true
     }
 
+    /**
+     * Maps a finger position on the phone onto the emulator target.
+     *
+     * For a mapped button the press starts at the button's PC target centre, and drags are
+     * scaled by (target radius / phone radius) so joysticks and skillshots still behave
+     * correctly even though the button sits somewhere else on the phone screen.
+     */
+    private fun resolveTarget(x: Float, y: Float, w: Float, h: Float, control: OverlayControl?): Pair<Float, Float> {
+        if (control == null) {
+            return (x / w).coerceIn(0f, 1f) to (y / h).coerceIn(0f, 1f)
+        }
+        val pcx = control.phoneNx * w
+        val pcy = control.phoneNy * h
+        val scale = if (control.phoneR > 0.001f) control.radiusFraction / control.phoneR else 1f
+        val tx = (control.normX + ((x - pcx) / w) * scale).coerceIn(0f, 1f)
+        val ty = (control.normY + ((y - pcy) / h) * scale).coerceIn(0f, 1f)
+        return tx to ty
+    }
+
+    private fun controlById(id: String?): OverlayControl? =
+        if (id == null) null else controls.firstOrNull { it.id == id }
+
     private fun handleEditTouch(event: MotionEvent, w: Float, h: Float) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -493,16 +530,16 @@ class WildRiftOverlayView(context: Context) : View(context) {
                 draggingControl = hit
                 selectedControlId = hit?.id
                 if (hit != null) {
-                    dragOffsetX = event.x - (hit.normX * w)
-                    dragOffsetY = event.y - (hit.normY * h)
+                    dragOffsetX = event.x - (hit.phoneNx * w)
+                    dragOffsetY = event.y - (hit.phoneNy * h)
                 }
                 onSelectionChanged?.invoke(hit)
                 invalidate()
             }
             MotionEvent.ACTION_MOVE -> {
                 val c = draggingControl ?: return
-                c.normX = ((event.x - dragOffsetX) / w).coerceIn(0.02f, 0.98f)
-                c.normY = ((event.y - dragOffsetY) / h).coerceIn(0.04f, 0.96f)
+                c.phoneNx = ((event.x - dragOffsetX) / w).coerceIn(0.02f, 0.98f)
+                c.phoneNy = ((event.y - dragOffsetY) / h).coerceIn(0.04f, 0.96f)
                 onSelectionChanged?.invoke(c)
                 invalidate()
             }
@@ -521,9 +558,9 @@ class WildRiftOverlayView(context: Context) : View(context) {
         var bestDist = Float.MAX_VALUE
         for (c in controls) {
             if (!c.visible && !includeHidden) continue
-            val cx = c.normX * w
-            val cy = c.normY * h
-            val r = c.radiusFraction * h * 1.15f
+            val cx = c.phoneNx * w
+            val cy = c.phoneNy * h
+            val r = c.phoneR * h * 1.15f
             val dist = hypot(x - cx, y - cy)
             if (dist <= r && dist < bestDist) {
                 best = c

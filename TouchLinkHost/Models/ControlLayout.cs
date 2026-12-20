@@ -1,9 +1,16 @@
 namespace TouchLinkHost.Models;
 
 /// <summary>
-/// A single on-screen button/zone of a controller profile. Coordinates and radius are
-/// normalized to the tablet view (0..1 for X/Y, radius is a fraction of view height), so the
-/// exact same numbers render identically on the PC editor canvas and on the Android overlay.
+/// A single on-screen button/zone of a controller profile.
+///
+/// There are two independent coordinate spaces:
+///   * <see cref="Nx"/>/<see cref="Ny"/>/<see cref="R"/> — the <b>emulator target</b>: where this
+///     button presses on the PC game window. Edited on the PC editor and shown by the overlay.
+///   * <see cref="PhoneNx"/>/<see cref="PhoneNy"/>/<see cref="PhoneR"/> — the <b>phone placement</b>:
+///     where the button is drawn on the Android screen. Edited on the phone.
+///
+/// Both use normalized 0..1 coordinates (radius is a fraction of view height). Phone fields of
+/// -1 mean "follow the target", which keeps older saved layouts behaving exactly as before.
 /// </summary>
 public sealed class OverlayControlModel
 {
@@ -13,6 +20,12 @@ public sealed class OverlayControlModel
     public double Nx { get; set; } = 0.5;
     public double Ny { get; set; } = 0.5;
     public double R { get; set; } = 0.07;
+
+    /// <summary>Phone-screen placement. -1 = inherit from Nx/Ny/R (legacy layouts).</summary>
+    public double PhoneNx { get; set; } = -1;
+    public double PhoneNy { get; set; } = -1;
+    public double PhoneR { get; set; } = -1;
+
     public string Color { get; set; } = "#3B82F6";
 
     /// <summary>CIRCLE, JOYSTICK or RECT_ZONE (kept as a string so PC/Android JSON match exactly).</summary>
@@ -28,6 +41,9 @@ public sealed class OverlayControlModel
         Nx = Nx,
         Ny = Ny,
         R = R,
+        PhoneNx = PhoneNx,
+        PhoneNy = PhoneNy,
+        PhoneR = PhoneR,
         Color = Color,
         Shape = Shape,
         Visible = Visible
@@ -41,9 +57,17 @@ public sealed class OverlayControlModel
         Nx = Math.Clamp(Nx, 0.0, 1.0);
         Ny = Math.Clamp(Ny, 0.0, 1.0);
         R = Math.Clamp(R, 0.02, 0.25);
+
+        // Missing phone placement inherits the target (older layouts / newly added controls).
+        PhoneNx = IsUnset(PhoneNx) ? Nx : Math.Clamp(PhoneNx, 0.0, 1.0);
+        PhoneNy = IsUnset(PhoneNy) ? Ny : Math.Clamp(PhoneNy, 0.0, 1.0);
+        PhoneR = IsUnset(PhoneR) ? R : Math.Clamp(PhoneR, 0.02, 0.25);
+
         if (!ControlShapes.IsValid(Shape)) Shape = ControlShapes.Circle;
         if (!IsValidHex(Color)) Color = "#3B82F6";
     }
+
+    private static bool IsUnset(double value) => value < 0 || double.IsNaN(value);
 
     private static bool IsValidHex(string? value)
     {

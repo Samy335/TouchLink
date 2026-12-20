@@ -596,6 +596,11 @@ public partial class LayoutEditorWindow : Window
         copy.Id = UniqueControlId(profile, _selected.Id);
         copy.Nx = Math.Clamp(_selected.Nx + 0.03, 0.02, 0.98);
         copy.Ny = Math.Clamp(_selected.Ny + 0.03, 0.03, 0.97);
+        // Keep the duplicate from stacking exactly on the original on the phone too.
+        double selPnx = _selected.PhoneNx >= 0 ? _selected.PhoneNx : _selected.Nx;
+        double selPny = _selected.PhoneNy >= 0 ? _selected.PhoneNy : _selected.Ny;
+        copy.PhoneNx = Math.Clamp(selPnx + 0.03, 0.02, 0.98);
+        copy.PhoneNy = Math.Clamp(selPny + 0.03, 0.03, 0.97);
         profile.Controls.Add(copy);
         _selected = copy;
         SelectControl(copy);

@@ -32,10 +32,27 @@ in mind and ships with a fully editable, per-game on-screen controller layout.
   - Move, add, remove, duplicate, rename, resize, recolor and reshape buttons.
   - Button shapes: `CIRCLE`, `JOYSTICK`, `RECT_ZONE`.
   - Multiple **per-game profiles** with a switchable active profile.
+- 🎯 **Independent phone placement** — put each button anywhere on the phone/tablet screen while it still
+  presses the exact position you mapped for the game on the PC. Joystick and skillshot drags are translated
+  automatically, so the layout stays comfortable without breaking the emulator mapping.
 - 🔁 **Layout sync** between PC and Android over TCP using a shared JSON document.
 - 🪟 **Semi-transparent, click-through, always-on-top overlay** on the PC that sits over the emulator and shows
   exactly where every mapped button will land — perfect for aligning the pad with the in-game HUD.
 - 🔌 Automatic ADB reverse-port setup, firewall rules and LAN discovery.
+
+### Two placements per button
+
+Each button stores two independent placements:
+
+| Placement | Fields | Edited on | Meaning |
+| --- | --- | --- | --- |
+| **PC / emulator target** | `nx`, `ny`, `r` | PC editor + emulator overlay | Where the button presses inside the game window. |
+| **Phone placement** | `phoneNx`, `phoneNy`, `phoneR` | Android layout editor | Where the button is drawn on the phone/tablet. |
+
+When you press a phone button, TouchLink sends the **PC target** to the emulator. Dragging is scaled by
+`target radius / phone radius`, so joysticks and skillshots behave the same even if the button is much larger
+or smaller on the phone. Older layouts without phone fields automatically use the target for both, so
+nothing changes until you move a button on the phone.
 
 ## Architecture
 
@@ -127,6 +144,8 @@ When connecting over USB, ADB reverse forwards **27183**, **27185**, **27188** a
 
 Frames are `LAY1` + a 4-byte big-endian length + UTF-8 JSON. Requests are `{ "cmd": "get" | "put", "layout": ... }`
 and replies are `{ "ok": true, "adopted": true, "layout": ... }`. Both apps use matching camelCase keys.
+Each control carries both placements (`nx`/`ny`/`r` and `phoneNx`/`phoneNy`/`phoneR`), so a sync never loses
+either side's edits.
 
 The host persists the layout to `%LOCALAPPDATA%\TouchLink\layout.json`; the Android app stores it in
 `SharedPreferences` and migrates older `layout_v1` data automatically.
