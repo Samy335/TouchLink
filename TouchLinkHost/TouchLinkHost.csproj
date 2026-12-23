@@ -9,9 +9,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>TouchLinkHost</AssemblyName>
     <RootNamespace>TouchLinkHost</RootNamespace>
+    <ApplicationIcon>Assets\touchlink.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Assets\touchlink.ico" />
+    <Resource Include="Assets\touchlink.ico" />
     <None Include="..\TouchLinkAgent\build\touchlink-agent.dex" Link="touchlink-agent.dex">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
